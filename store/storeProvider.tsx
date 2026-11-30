@@ -11,14 +11,14 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   if (!storeRef.current) storeRef.current = makeStore();
 
   useEffect(() => {
-    const store = storeRef.current!;
+    const store = storeRef.current!; // ! means programmer is making an assertion that the value is not null. 
 
     // one-time cleanup of the old full-list cache; you can delete this line after one run
-    try { sessionStorage.removeItem("profiles-cache"); } catch {}
+    //try { sessionStorage.removeItem("profiles-cache"); } catch {}
 
     try {
       const raw = sessionStorage.getItem(KEY);
-      store.dispatch(hydrateSelected(raw ? JSON.parse(raw) : null));
+      store.dispatch(hydrateSelected(raw ? JSON.parse(raw) : null)); 
     } catch {
       store.dispatch(hydrateSelected(null));
     }

@@ -9,6 +9,20 @@ import ControlPointSharpIcon from "@mui/icons-material/ControlPointSharp";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import IconButton from "@mui/material/IconButton";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogActions from "@mui/material/DialogActions";
+import Button from "@mui/material/Button";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import { useAuth } from "../context/AuthContext";
 import { useRouter } from "next/navigation";
 import Snackbar from "@mui/material/Snackbar";
@@ -23,12 +37,21 @@ const Dashboard = () => {
   const [profilesInfo, setProfilesInfo] = useState<Profile[]>([]);
   const { accessToken, authenticated, checkTokenAndFetch } = useAuth();
   const router = useRouter();
-  const [snack, setSnack] = useState({ open: false, message: "" });
+  const [snack, setSnack] = useState({ open: false, message: "", severity: "error" as "error" | "success" });
   const [loadFailed, setLoadFailed] = useState(false);
+
+  // Menu state: which card's menu is open
+  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
+  const [menuProfileId, setMenuProfileId] = useState<string | null>(null);
+
+  // Delete confirmation dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [profileToDelete, setProfileToDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const showError = (message: string) => {
     setLoadFailed(true);
-    setSnack({ open: true, message });
+    setSnack({ open: true, message, severity: "error" });
   };
 
   const closeSnack = (_: unknown, reason?: string) => {
@@ -37,6 +60,67 @@ const Dashboard = () => {
   };
 
   const dispatch = useAppDispatch();
+
+  // ── Menu handlers ──
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, profileId: string) => {
+    event.stopPropagation();
+    event.preventDefault();
+    setMenuAnchor(event.currentTarget);
+    setMenuProfileId(profileId);
+  };
+
+  const handleMenuClose = () => {
+    setMenuAnchor(null);
+    setMenuProfileId(null);
+  };
+
+  // ── Delete handlers ──
+  const handleDeleteClick = () => {
+    setProfileToDelete(menuProfileId);
+    setDeleteDialogOpen(true);
+    handleMenuClose();
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteDialogOpen(false);
+    setProfileToDelete(null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!profileToDelete) return;
+    setDeleting(true);
+    try {
+      // TODO: Replace with real API endpoint
+      const res = await checkTokenAndFetch(
+        `http://localhost:5000/api/v1/profile/delete-profile`,
+        "DELETE", { id: profileToDelete }
+      );
+
+      if (res && res.ok) {
+        // Remove the card from local state
+        setProfilesInfo((prev) => prev.filter((p) => p.id !== profileToDelete));
+        setSnack({ open: true, message: "Profile deleted successfully.", severity: "success" });
+      } else {
+        setSnack({ open: true, message: "Failed to delete the profile. Please try again.", severity: "error" });
+      }
+    } catch {
+      setSnack({ open: true, message: "Couldn't reach the server. Please try again.", severity: "error" });
+    } finally {
+      setDeleting(false);
+      setDeleteDialogOpen(false);
+      setProfileToDelete(null);
+    }
+  };
+
+  // ── Update handler ──
+  const handleUpdateClick = () => {
+    const profileId = menuProfileId;
+    handleMenuClose();
+    if (profileId) {
+      // TODO: Replace with your actual update/edit route
+      router.push(`/create-profile?edit=${profileId}`);
+    }
+  };
 
   useEffect(() => {
     if (!authenticated) {
@@ -110,9 +194,30 @@ const Dashboard = () => {
                       height: "100%",
                       display: "flex",
                       flexDirection: "column",
+                      position: "relative",
                     }}
                     key={profile.id}
                   >
+                    {/* ── 3-dot menu button ── */}
+                    <IconButton
+                      aria-label="profile options"
+                      onClick={(e) => handleMenuOpen(e, profile.id)}
+                      size="small"
+                      sx={{
+                        position: "absolute",
+                        top: 8,
+                        right: 8,
+                        zIndex: 2,
+                        bgcolor: "rgba(0, 0, 0, 0.45)",
+                        color: "white",
+                        "&:hover": {
+                          bgcolor: "rgba(0, 0, 0, 0.65)",
+                        },
+                      }}
+                    >
+                      <MoreVertIcon fontSize="small" />
+                    </IconButton>
+
                     <CardActionArea
                       sx={{
                         display: "flex",
@@ -243,6 +348,54 @@ const Dashboard = () => {
         </div>
       )}
 
+      {/* ── Shared dropdown menu (anchored to whichever card's ⋮ was clicked) ── */}
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={handleMenuClose}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+      >
+        <MenuItem onClick={handleUpdateClick}>
+          <ListItemIcon>
+            <EditIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Update Profile</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={handleDeleteClick}>
+          <ListItemIcon>
+            <DeleteIcon fontSize="small" color="error" />
+          </ListItemIcon>
+          <ListItemText sx={{ color: "error.main" }}>Delete Profile</ListItemText>
+        </MenuItem>
+      </Menu>
+
+      {/* ── Delete confirmation dialog ── */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+      >
+        <DialogTitle>Delete Profile</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete this profile?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCancel} disabled={deleting}>
+            No
+          </Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+            disabled={deleting}
+          >
+            {deleting ? "Deleting…" : "Yes"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Snackbar
         open={snack.open}
         autoHideDuration={6000}
@@ -251,7 +404,7 @@ const Dashboard = () => {
       >
         <Alert
           onClose={closeSnack}
-          severity="error"
+          severity={snack.severity}
           variant="filled"
           sx={{ width: "100%" }}
         >

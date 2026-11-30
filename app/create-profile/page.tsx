@@ -34,13 +34,13 @@ const CreateProfile = () => {
   const [loading, setLoading] = useState(false);
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
-  const { accessToken, authenticated } = useAuth();
+  const { accessToken, authenticated, checkTokenAndFetch } = useAuth();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submissionResult, setSubmissionResult] = useState(false)
+  const [submissionResult, setSubmissionResult] = useState(false);
   const [openSnackbar, setOpenSnackbar] = useState(false);
-  const [snackbarSuccess, setSnackbarSuccess] = useState('');
-  const [snackbarError, setSnackbarError] = useState('');
+  const [snackbarSuccess, setSnackbarSuccess] = useState("");
+  const [snackbarError, setSnackbarError] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
     gender: "",
@@ -58,7 +58,7 @@ const CreateProfile = () => {
     contact_number: "", //
     contact_email: "", //
     residential_address: "",
-    //height: '', 
+    //height: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -102,7 +102,7 @@ const CreateProfile = () => {
     event: React.SyntheticEvent | Event,
     reason?: SnackbarCloseReason,
   ) => {
-    if (reason === 'clickaway') {
+    if (reason === "clickaway") {
       return;
     }
 
@@ -135,7 +135,7 @@ const CreateProfile = () => {
     (field: string) =>
     (e: React.ChangeEvent<HTMLInputElement | { value: unknown }>) => {
       setFormData((prev) => ({ ...prev, [field]: e.target.value }));
-  };
+    };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault(); //stops a full reload of the page from happenning when submitting a form
@@ -160,41 +160,37 @@ const CreateProfile = () => {
       console.log(key, ":", value);
     }
 
-    let error = "";
-
-    const res = await fetch(
+    const res = await checkTokenAndFetch(
       "http://localhost:5000/api/v1/profile/create-profile",
-      {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          authorization: `Bearer ${accessToken}`,
-        },
-        body: payload,
-      },
+      "POST",
+      payload,
     );
 
-    console.log("Res: ", res);
-    const data = await res.json();
+    if (res) {
+      const data = await res.json();
 
-    if (res.status === 201) {
-      console.log("New Profile Created: ", data);
-      setSubmissionResult(true)
-      setSnackbarSuccess(data.message)
-      setOpenSnackbar(true);
-      setTimeout(()=>{
-        router.replace('/')
-      }, 3000)
-      //setOpenSnackbar(false)
+      if (res.status === 201) {
+        console.log("New Profile Created: ", data);
+        setSubmissionResult(true);
+        setSnackbarSuccess(data.message);
+        setOpenSnackbar(true);
+        setTimeout(() => {
+          router.replace("/");
+        }, 3000);
+      } else {
+        setSnackbarError(data.message);
+        setOpenSnackbar(true);
+        setTimeout(() => {
+          router.replace("/");
+        }, 3000);
+      }
     } else {
-      setSnackbarError(data.message)
+      setSnackbarError("Failed to load data, please try again later.");
       setOpenSnackbar(true);
-      setTimeout(()=>{
-        router.replace('/')
-      }, 3000)
-      //setOpenSnackbar(false)
+      setTimeout(() => {
+        router.replace("/");
+      }, 3000);
     }
-
     setIsSubmitting(false);
   };
 

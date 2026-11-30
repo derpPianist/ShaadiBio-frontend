@@ -15,7 +15,7 @@ const profilesSlice = createSlice({
     selectProfile(state, action: PayloadAction<Profile>) {
       state.selected = action.payload;
     },
-    // runs once on load with whatever sessionStorage held (or null)
+    // runs once on load with whatever sessionStorage held (or null) used in the provider only
     hydrateSelected(state, action: PayloadAction<Profile | null>) {
       if (action.payload && !state.selected) state.selected = action.payload;
       state.hydrated = true;
@@ -26,5 +26,6 @@ const profilesSlice = createSlice({
   },
 });
 
-export const { selectProfile, hydrateSelected, clearSelected } = profilesSlice.actions;
+export const { selectProfile, hydrateSelected, clearSelected } = profilesSlice.actions; //reducers upon creation are stored in the actions property
+
 export default profilesSlice.reducer;
