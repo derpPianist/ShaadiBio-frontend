@@ -117,8 +117,10 @@ const Dashboard = () => {
     const profileId = menuProfileId;
     handleMenuClose();
     if (profileId) {
-      // TODO: Replace with your actual update/edit route
-      router.push(`/create-profile?edit=${profileId}`);
+      // Put the profile into the Redux store so the update page can read it
+      const profile = profilesInfo.find((p) => p.id === profileId);
+      if (profile) dispatch(selectProfile(profile));
+      router.push(`/update-profile/${profileId}`);
     }
   };
 
@@ -218,6 +220,7 @@ const Dashboard = () => {
                       <MoreVertIcon fontSize="small" />
                     </IconButton>
 
+                    {/* Card for profiles */}
                     <CardActionArea
                       sx={{
                         display: "flex",
